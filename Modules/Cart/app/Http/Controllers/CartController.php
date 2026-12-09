@@ -9,6 +9,7 @@ use Modules\Cart\Http\Requests\AddToCartRequest;
 use Modules\Cart\Http\Requests\RemoveFromCartRequest;
 use Modules\Cart\Http\Requests\UpdateCartItemRequest;
 use Modules\Cart\Models\Cart;
+use Modules\Cart\Models\CartMenu;
 use Modules\Cart\Providers\OrderStatus;
 use Modules\Menu\Models\Menu;
 use Modules\User\Models\User;
@@ -17,9 +18,7 @@ class CartController extends Controller
 {
     public function cartListing()
     {
-        $cart = $this->activeCart($this->authenticatedUser());
-
-        return $cart->items()->with('menu')->get();
+        return CartMenu::query();
     }
 
     public function cartDetails(Request $request)

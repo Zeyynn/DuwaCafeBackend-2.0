@@ -11,6 +11,8 @@ enum MenuType: string
     case Pasta = 'pasta';
     case EtCetera = 'etcetera';
     case Soup = 'soup';
+    case Dessert = 'dessert';
+    case Drink = 'drink';
     case Espresso = 'espresso';
     case Frappe = 'frappe';
     case NonCoffee = 'non-coffee';

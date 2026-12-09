@@ -20,9 +20,15 @@ class Menu extends Model implements HasMedia
         'menu_type',
         'menu_slug',
         'menu_description',
+        'contains_nut',
         'menu_price_cents',
         'menu_status',
     ];
+
+    protected function casts(): array
+    {
+        return ['contains_nut' => 'boolean'];
+    }
 
     public function getMenuPriceAttribute(): float
     {

@@ -5,6 +5,7 @@ namespace Modules\Cart\Models;
 use Illuminate\Database\Eloquent\Model;
 use Modules\User\Models\User;
 
+
 class Cart extends Model
 {
     protected $table = 'cart';

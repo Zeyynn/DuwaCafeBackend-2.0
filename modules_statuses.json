@@ -1,5 +1,8 @@
 {
     "Menu": true,
     "User": true,
-    "Cart": true
+    "Cart": true,
+    "Store": true,
+    "Order": true,
+    "Engagement": true
 }

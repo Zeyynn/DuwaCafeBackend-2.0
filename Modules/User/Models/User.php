@@ -21,6 +21,9 @@ class User extends Authenticatable
         'password',
         'phone_code',
         'phone_number',
+        'is_guest',
+        'social_provider',
+        'social_id',
     ];
 
     protected $hidden = [
@@ -34,6 +37,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'phone_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_guest' => 'boolean',
         ];
     }
 
@@ -43,6 +47,14 @@ class User extends Authenticatable
 
     public function menus() {
         return $this->hasManyThrough(Menu::class, Cart::class, 'user_id', 'menu_id', 'id', 'menu_id');
+    }
+
+    public function orders() {
+        return $this->hasMany(\Modules\Order\Models\Order::class);
+    }
+
+    public function pointTransactions() {
+        return $this->hasMany(\Modules\Engagement\Models\PointTransaction::class);
     }
 
     public function verificationCodes() {

@@ -2,9 +2,12 @@
 
 namespace Modules\Cart\Models;
 
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Cart\Observers\CartObserver;
 use Modules\Menu\Models\Menu;
 
+#[ObservedBy([CartObserver::class])]
 class CartMenu extends Model
 {
     protected $table = 'cart_menu';
