@@ -9,14 +9,17 @@ use Modules\User\Models\User;
 
 class PointTransaction extends Model
 {
-    protected $fillable = ['user_id', 'order_id', 'type', 'points', 'balance_after', 'note'];
+    // Rows are only ever added.
+    public const UPDATED_AT = null;
+
+    protected $fillable = ['user_id', 'order_id', 'type', 'points', 'balance_after', 'created_by', 'note'];
 
     protected function casts(): array
     {
         return [
             'type' => PointTransactionType::class,
-            'points' => 'decimal:2',
-            'balance_after' => 'decimal:2',
+            'points' => 'integer',
+            'balance_after' => 'integer',
         ];
     }
 

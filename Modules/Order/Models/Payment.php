@@ -10,7 +10,7 @@ class Payment extends Model
 {
     protected $fillable = [
         'order_id', 'method', 'bank_name', 'saved_card_id', 'card_brand', 'card_last_four',
-        'gateway', 'gateway_reference', 'amount', 'status', 'failure_reason', 'paid_at',
+        'gateway', 'gateway_reference', 'amount_sen', 'status', 'failure_reason', 'paid_at', 'refunded_at',
     ];
 
     protected function casts(): array
@@ -18,8 +18,8 @@ class Payment extends Model
         return [
             'method' => PaymentMethod::class,
             'status' => PaymentStatus::class,
-            'amount' => 'decimal:2',
             'paid_at' => 'datetime',
+            'refunded_at' => 'datetime',
         ];
     }
 

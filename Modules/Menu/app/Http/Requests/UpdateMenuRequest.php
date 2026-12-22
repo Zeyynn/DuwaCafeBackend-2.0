@@ -4,6 +4,7 @@ namespace Modules\Menu\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Modules\Menu\Providers\Enums\MenuStatus;
 
 class UpdateMenuRequest extends FormRequest
@@ -24,10 +25,10 @@ class UpdateMenuRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'menu_id' => 'required|integer|exists:menu,menu_id',
+            'menu_id' => ['required', 'integer', Rule::exists('menu_items', 'id')->withoutTrashed()],
             'menu_name' => 'sometimes|required|string|max:255',
-            'menu_type' => 'sometimes|required|string|max:255',
-            'menu_slug' => 'sometimes|required|string|max:255|unique:menus,menu_slug,' . $this->route('id'),
+            'menu_type' => 'sometimes|required|string|exists:menu_categories,slug',
+            'menu_slug' => ['sometimes', 'required', 'string', 'max:255', Rule::unique('menu_items', 'slug')->ignore($this->input('menu_id'))],
             'menu_description' => 'nullable|string',
             'menu_price_cents' => 'sometimes|required|integer|min:0',
             'menu_status' => 'sometimes|required|string|in:' . implode(',', array_column(MenuStatus::cases(), 'value')),

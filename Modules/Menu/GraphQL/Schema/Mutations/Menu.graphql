@@ -34,6 +34,8 @@ enum MenuType {
     PASTA @enum(value: "pasta")
     ETCETERA @enum(value: "etcetera")
     SOUP @enum(value: "soup")
+    DESSERT @enum(value: "dessert")
+    DRINK @enum(value: "drink")
     ESPRESSO @enum(value: "espresso")
     FRAPPE @enum(value: "frappe")
     NONCOFFEE @enum(value: "non-coffee")

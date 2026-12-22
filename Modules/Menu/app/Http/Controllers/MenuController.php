@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Modules\Menu\Models\Menu;
+use Modules\Menu\Models\MenuCategory;
 use Modules\Menu\Http\Requests\CreateMenuRequest;
 use Modules\Menu\Http\Requests\UpdateMenuRequest;
 
@@ -17,9 +18,15 @@ class MenuController extends Controller
         $input = $args['input'] ?? [];
 
         return Menu::query()
+            ->with(['category', 'media'])
             ->when(isset($input['keyword']), function ($query) use ($input) {
-                $query->where('menu_name', 'like', '%' . $input['keyword'] . '%')
-                    ->orWhere('menu_type', 'like', '%' . $input['keyword'] . '%');
+                $keyword = '%' . $input['keyword'] . '%';
+
+                $query->where(fn ($query) => $query
+                    ->where('name', 'like', $keyword)
+                    ->orWhereHas('category', fn ($category) => $category
+                        ->where('name', 'like', $keyword)
+                        ->orWhere('slug', 'like', $keyword)));
             })
             ->get();
     }
@@ -34,13 +41,7 @@ class MenuController extends Controller
         $input = $request->validated();
 
         try {
-            $data = Menu::create([
-                'menu_name' => $input['menu_name'],
-                'menu_slug' => $input['menu_slug'],
-                'menu_type' => $input['menu_type'],
-                'menu_description' => $input['menu_description'] ?? null,
-                'menu_price_cents' => $input['menu_price_cents'],
-            ]);
+            $data = Menu::create($this->columns($input));
 
             if (! empty($input['image'])) {
                 $data->addMedia($input['image'])->toMediaCollection('menu_image');
@@ -69,7 +70,7 @@ class MenuController extends Controller
                 throw new \Exception('Menu not found');
             }
 
-            $data->update(collect($input)->except(['menu_id', 'image'])->all());
+            $data->update($this->columns($input));
 
             if (! empty($input['image'])) {
                 $data->addMedia($input['image'])->toMediaCollection('menu_image');
@@ -106,5 +107,29 @@ class MenuController extends Controller
             'status' => true,
             'message' => 'Menu deleted successfully'
         ];
+    }
+
+    /** Turns the API's menu_* fields into menu_items columns, leaving out fields that were not sent. */
+    protected function columns(array $input): array
+    {
+        $columns = [];
+
+        foreach ([
+            'menu_name' => 'name',
+            'menu_slug' => 'slug',
+            'menu_description' => 'description',
+            'menu_price_cents' => 'price_sen',
+            'menu_status' => 'status',
+        ] as $field => $column) {
+            if (array_key_exists($field, $input)) {
+                $columns[$column] = $input[$field];
+            }
+        }
+
+        if (isset($input['menu_type'])) {
+            $columns['category_id'] = MenuCategory::where('slug', $input['menu_type'])->value('id');
+        }
+
+        return $columns;
     }
 }

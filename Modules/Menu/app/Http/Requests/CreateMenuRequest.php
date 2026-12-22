@@ -26,8 +26,8 @@ class CreateMenuRequest extends FormRequest
     {
         return [
             'menu_name' => 'required|string|max:255',
-            'menu_type' => 'required|string|max:255',
-            'menu_slug' => 'required|string|max:255|unique:menu,menu_slug',
+            'menu_type' => 'required|string|exists:menu_categories,slug',
+            'menu_slug' => 'required|string|max:255|unique:menu_items,slug',
             'menu_description' => 'nullable|string',
             'menu_price_cents' => 'required|integer|min:0',
             'menu_status' => ['required', 'string', new Enum(MenuStatus::class)],

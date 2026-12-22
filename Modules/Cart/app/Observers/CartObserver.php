@@ -21,11 +21,7 @@ class CartObserver
      */
     public function deleted(CartMenu $cartMenu): void
     {
-        $cart = $cartMenu->cart;
-
-        if ($cart && $cart->items()->count() === 0) {
-            $cart->delete();
-        }
+        // The cart row stays when it is empty: it is reused and remembers the table.
     }
 
     /**

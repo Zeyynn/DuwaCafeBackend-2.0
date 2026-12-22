@@ -1,9 +1,9 @@
 type Menu {
-    menu_id: ID!
-    menu_name: String
-    menu_slug: String
-    menu_description: String
-    menu_price_cents: Float
+    menu_id: ID! @rename(attribute: "id")
+    menu_name: String @rename(attribute: "name")
+    menu_slug: String @rename(attribute: "slug")
+    menu_description: String @rename(attribute: "description")
+    menu_price_cents: Float @rename(attribute: "price_sen")
     menu_image: String
     menu_image_thumb: String
     menu_type: MenuType

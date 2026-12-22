@@ -10,7 +10,8 @@ use Modules\Cart\Http\Requests\RemoveFromCartRequest;
 use Modules\Cart\Http\Requests\UpdateCartItemRequest;
 use Modules\Cart\Models\Cart;
 use Modules\Cart\Models\CartMenu;
-use Modules\Cart\Providers\OrderStatus;
+use Modules\Menu\Enums\Temperature;
+use Modules\Menu\Enums\TemperatureOption;
 use Modules\Menu\Models\Menu;
 use Modules\User\Models\User;
 
@@ -27,7 +28,7 @@ class CartController extends Controller
 
         return $cart->items()
             ->with('menu')
-            ->where('cart_menu.id', $request->cartId)
+            ->where('cart_items.id', $request->cartId)
             ->firstOrFail();
     }
 
@@ -39,15 +40,20 @@ class CartController extends Controller
         $menu = Menu::findOrFail($data['menu_id']);
         $cart = $this->activeCart($user);
 
-        $item = $cart->items()->where('menu_id', $menu->menu_id)->first();
+        $temperature = $this->temperatureFor($menu, $data['temperature'] ?? null);
+
+        $item = $cart->items()
+            ->where('menu_item_id', $menu->id)
+            ->where('temperature', $temperature)
+            ->first();
 
         if ($item) {
             $item->increment('quantity', $data['quantity']);
         } else {
             $cart->items()->create([
-                'menu_id' => $menu->menu_id,
+                'menu_item_id' => $menu->id,
+                'temperature' => $temperature,
                 'quantity' => $data['quantity'],
-                'price_cents' => $menu->menu_price_cents,
             ]);
         }
 
@@ -105,8 +111,20 @@ class CartController extends Controller
 
     protected function activeCart(User $user): Cart
     {
-        return Cart::firstOrCreate(
-            ['user_id' => $user->id, 'cart_status' => OrderStatus::ACTIVE->value],
-        );
+        return Cart::firstOrCreate(['user_id' => $user->id]);
+    }
+
+    /** Fixed for most items; the customer picks only when the item is sold both hot and iced. */
+    protected function temperatureFor(Menu $menu, ?string $chosen): Temperature
+    {
+        return match ($menu->temperature_option) {
+            TemperatureOption::None => Temperature::None,
+            TemperatureOption::HotOnly => Temperature::Hot,
+            TemperatureOption::IcedOnly => Temperature::Iced,
+            TemperatureOption::HotOrIced => Temperature::tryFrom((string) $chosen)
+                ?? throw ValidationException::withMessages([
+                    'temperature' => ['Please choose hot or iced.'],
+                ]),
+        };
     }
 }

@@ -3,7 +3,9 @@
 namespace Modules\User\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use Modules\User\Enums\VerificationChannel;
 use Modules\User\Http\Requests\LoginRequest;
 use Modules\User\Http\Requests\RegisterRequest;
 use Modules\User\Http\Requests\VerifyCodeRequest;
@@ -23,7 +25,6 @@ class AuthController extends Controller
             'phone_code' => $input['phone_code'],
             'phone_number' => $input['phone_number'],
             'email_verified_at' => null,
-            'points' => 0,
         ]);
 
         return [
@@ -54,7 +55,7 @@ class AuthController extends Controller
     public function sendEmailVerification(): array
     {
         $user = $this->authenticatedUser();
-        $code = $this->issueVerificationCode($user, 'email');
+        $code = $this->issueVerificationCode($user, VerificationChannel::Email);
 
         return [
             'status' => true,
@@ -66,7 +67,7 @@ class AuthController extends Controller
     public function sendPhoneVerification(): array
     {
         $user = $this->authenticatedUser();
-        $code = $this->issueVerificationCode($user, 'phone');
+        $code = $this->issueVerificationCode($user, VerificationChannel::Phone);
 
         return [
             'status' => true,
@@ -78,7 +79,7 @@ class AuthController extends Controller
     public function verifyEmail(VerifyCodeRequest $request): array
     {
         $user = $this->authenticatedUser();
-        $this->consumeVerificationCode($user, 'email', $request->validated()['code']);
+        $this->consumeVerificationCode($user, VerificationChannel::Email, $request->validated()['code']);
         $user->forceFill(['email_verified_at' => now()])->save();
 
         return [
@@ -90,7 +91,7 @@ class AuthController extends Controller
     public function verifyPhone(VerifyCodeRequest $request): array
     {
         $user = $this->authenticatedUser();
-        $this->consumeVerificationCode($user, 'phone', $request->validated()['code']);
+        $this->consumeVerificationCode($user, VerificationChannel::Phone, $request->validated()['code']);
         $user->forceFill(['phone_verified_at' => now()])->save();
 
         return [
@@ -99,17 +100,22 @@ class AuthController extends Controller
         ];
     }
 
-    protected function consumeVerificationCode(User $user, string $type, string $code): VerificationCode
+    protected function consumeVerificationCode(User $user, VerificationChannel $channel, string $code): VerificationCode
     {
         $verification = $user->verificationCodes()
-            ->where('type', $type)
-            ->where('code', $code)
+            ->where('channel', $channel)
             ->whereNull('used_at')
             ->where('expires_at', '>', now())
-            ->latest()
+            ->latest('id')
             ->first();
 
-        if (! $verification) {
+        $usable = $verification && $verification->attempts < VerificationCode::MAX_ATTEMPTS;
+
+        if (! $usable || ! Hash::check($code, $verification->code_hash)) {
+            if ($usable) {
+                $verification->increment('attempts');
+            }
+
             throw ValidationException::withMessages([
                 'code' => ['This verification code is invalid or has expired.'],
             ]);
@@ -133,14 +139,14 @@ class AuthController extends Controller
         return $user;
     }
 
-    protected function issueVerificationCode(User $user, string $type): string
+    protected function issueVerificationCode(User $user, VerificationChannel $channel): string
     {
         $code = (string) random_int(100000, 999999);
 
         VerificationCode::create([
             'user_id' => $user->id,
-            'type' => $type,
-            'code' => $code,
+            'channel' => $channel,
+            'code_hash' => Hash::make($code),
             'expires_at' => now()->addMinutes(10),
         ]);
 

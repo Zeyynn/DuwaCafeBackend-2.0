@@ -10,6 +10,13 @@ extend type Mutation {
 input AddToCartInput {
     menu_id: Int!
     quantity: Int!
+    "Required only for items sold both hot and iced."
+    temperature: Temperature
+}
+
+enum Temperature {
+    HOT @enum(value: "hot")
+    ICED @enum(value: "iced")
 }
 
 input UpdateCartItemInput {

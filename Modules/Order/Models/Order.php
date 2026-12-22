@@ -3,36 +3,27 @@
 namespace Modules\Order\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Cart\Models\Cart;
+use Modules\Engagement\Models\PointTransaction;
 use Modules\Order\Enums\OrderStatus;
-use Modules\Order\Enums\OrderType;
-use Modules\Store\Models\Store;
+use Modules\Store\Models\DiningTable;
 use Modules\User\Models\User;
 
 class Order extends Model
 {
     protected $fillable = [
-        'order_number', 'user_id', 'store_id', 'cart_id', 'order_type', 'status',
-        'pickup_from', 'pickup_until',
-        'delivery_address', 'delivery_city', 'delivery_state', 'delivery_postcode', 'contact_phone',
-        'subtotal', 'sst_rate', 'sst_amount', 'delivery_fee', 'total',
-        'points_earned', 'notes', 'cancelled_at',
+        'order_number', 'user_id', 'dining_table_id', 'table_label', 'status',
+        'subtotal_sen', 'points_redeemed', 'points_discount_sen', 'total_sen', 'sst_rate', 'sst_sen',
+        'points_earned', 'notes', 'paid_at', 'served_at', 'cancelled_at', 'cancel_reason',
     ];
 
     protected function casts(): array
     {
         return [
-            'order_type' => OrderType::class,
             'status' => OrderStatus::class,
-            'pickup_from' => 'datetime',
-            'pickup_until' => 'datetime',
-            'cancelled_at' => 'datetime',
-            'subtotal' => 'decimal:2',
             'sst_rate' => 'decimal:2',
-            'sst_amount' => 'decimal:2',
-            'delivery_fee' => 'decimal:2',
-            'total' => 'decimal:2',
-            'points_earned' => 'decimal:2',
+            'paid_at' => 'datetime',
+            'served_at' => 'datetime',
+            'cancelled_at' => 'datetime',
         ];
     }
 
@@ -41,14 +32,9 @@ class Order extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function store()
+    public function diningTable()
     {
-        return $this->belongsTo(Store::class);
-    }
-
-    public function cart()
-    {
-        return $this->belongsTo(Cart::class, 'cart_id', 'cart_id');
+        return $this->belongsTo(DiningTable::class);
     }
 
     public function items()
@@ -59,5 +45,15 @@ class Order extends Model
     public function payments()
     {
         return $this->hasMany(Payment::class);
+    }
+
+    public function statusLogs()
+    {
+        return $this->hasMany(OrderStatusLog::class);
+    }
+
+    public function pointTransactions()
+    {
+        return $this->hasMany(PointTransaction::class);
     }
 }

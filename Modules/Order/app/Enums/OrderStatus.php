@@ -8,7 +8,6 @@ enum OrderStatus: string
     case Confirmed = 'confirmed';
     case Preparing = 'preparing';
     case Ready = 'ready';
-    case OutForDelivery = 'out_for_delivery';
-    case Completed = 'completed';
+    case Served = 'served';
     case Cancelled = 'cancelled';
 }

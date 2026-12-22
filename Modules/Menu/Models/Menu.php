@@ -3,7 +3,15 @@
 namespace Modules\Menu\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 use Modules\Cart\Models\CartMenu;
+use Modules\Menu\Enums\Temperature;
+use Modules\Menu\Enums\TemperatureOption;
+use Modules\Menu\Providers\Enums\MenuStatus;
+use Modules\Menu\Providers\Enums\MenuType;
+use Modules\Store\Models\CafeSetting;
+use Modules\User\Models\User;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -11,33 +19,87 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class Menu extends Model implements HasMedia
 {
-    use InteractsWithMedia;
+    use InteractsWithMedia, SoftDeletes;
 
-    protected $table = 'menu';
-    protected $primaryKey = 'menu_id';
+    protected $table = 'menu_items';
+
     protected $fillable = [
-        'menu_name',
-        'menu_type',
-        'menu_slug',
-        'menu_description',
+        'category_id',
+        'name',
+        'slug',
+        'description',
+        'temperature_option',
+        'price_sen',
         'contains_nut',
-        'menu_price_cents',
-        'menu_status',
+        'is_available',
+        'status',
+        'sort_order',
+    ];
+
+    protected $attributes = [
+        'temperature_option' => 'none',
+        'contains_nut' => false,
+        'is_available' => true,
+        'status' => 'inactive',
     ];
 
     protected function casts(): array
     {
-        return ['contains_nut' => 'boolean'];
+        return [
+            'temperature_option' => TemperatureOption::class,
+            'price_sen' => 'integer',
+            'contains_nut' => 'boolean',
+            'is_available' => 'boolean',
+            'status' => MenuStatus::class,
+        ];
     }
 
-    public function getMenuPriceAttribute(): float
+    protected static function booted(): void
     {
-        return $this->menu_price_cents / 100;
+        // The row stays for old orders, so take the item out of carts and favourites
+        // and free its slug for a new item.
+        static::deleting(function (Menu $menu) {
+            if ($menu->isForceDeleting()) {
+                return;
+            }
+
+            $menu->cartItems()->delete();
+            $menu->favouritedBy()->detach();
+            $menu->newQuery()->whereKey($menu->getKey())->update([
+                'slug' => Str::limit($menu->slug, 230, '').'-deleted-'.$menu->getKey(),
+            ]);
+        });
     }
 
-    public function carts()
+    public function category()
     {
-        return $this->hasMany(CartMenu::class, 'menu_id', 'menu_id');
+        return $this->belongsTo(MenuCategory::class, 'category_id');
+    }
+
+    public function cartItems()
+    {
+        return $this->hasMany(CartMenu::class, 'menu_item_id');
+    }
+
+    public function favouritedBy()
+    {
+        return $this->belongsToMany(User::class, 'favourites', 'menu_item_id', 'user_id');
+    }
+
+    /** The category as the old fixed menu type; null for categories added later. */
+    public function getMenuTypeAttribute(): ?string
+    {
+        return MenuType::tryFrom((string) $this->category?->slug)?->value;
+    }
+
+    /** Price in sen for the chosen temperature. Only items sold hot or iced charge extra for iced. */
+    public function priceSenFor(Temperature $temperature): int
+    {
+        $extra = $this->temperature_option === TemperatureOption::HotOrIced && $temperature === Temperature::Iced
+            ? CafeSetting::current()->iced_extra_sen
+            : 0;
+
+        return $this->price_sen + $extra;
     }
 
     public function registerMediaCollections(): void

@@ -3,6 +3,7 @@
 namespace Modules\Cart\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class AddToCartRequest extends FormRequest
 {
@@ -12,7 +13,8 @@ class AddToCartRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'menu_id' => ['required', 'integer', 'exists:menu,menu_id'],
+            'menu_id' => ['required', 'integer', Rule::exists('menu_items', 'id')->withoutTrashed()],
+            'temperature' => ['nullable', 'in:hot,iced'],
             'quantity' => ['required', 'integer', 'min:1'],
         ];
     }

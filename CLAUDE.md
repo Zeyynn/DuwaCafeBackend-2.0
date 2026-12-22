@@ -34,7 +34,7 @@ php artisan module:make-controller SomeController Menu
 
 ### Modules
 
-Feature code lives under `Modules/<Name>/` (currently `User`, `Menu`, `Cart`), not under `app/`. Each module has its own `app/Http/Controllers`, `app/Http/Requests`, `Models/`, `database/migrations`, `routes/`, and `GraphQL/`. Namespaces map per `composer.json` PSR-4 (e.g. `Modules\User\` → `Modules/User/app/`, `Modules\User\Models\` → `Modules/User/Models/`, `Modules\User\GraphQL\` → `Modules/User/GraphQL/`).
+Feature code lives under `Modules/<Name>/` (currently `User`, `Menu`, `Cart`, `Store`, `Order`, `Engagement`), not under `app/`. Each module has its own `app/Http/Controllers`, `app/Http/Requests`, `Models/`, `database/migrations`, `routes/`, and `GraphQL/`. Namespaces map per `composer.json` PSR-4 (e.g. `Modules\User\` → `Modules/User/app/`, `Modules\User\Models\` → `Modules/User/Models/`, `Modules\User\GraphQL\` → `Modules/User/GraphQL/`).
 
 Each module also has `routes/web.php` and `routes/api.php` registering a REST resource controller (`Route::apiResource(...)`) — these exist from module scaffolding but are **not** the primary way the API is consumed; GraphQL is.
 
@@ -57,6 +57,13 @@ Each module's `GraphQL/Schema.graphql` in turn imports its own `Schema/Queries/*
 
 `laravel/sanctum` issues API tokens (`$user->createToken(...)->plainTextToken`) returned from GraphQL `register`/`login` mutations. `config/auth.php`'s `providers.users.model` must point at `Modules\User\Models\User` (not the default `App\Models\User`, which doesn't exist in this codebase) — check this first if auth ever throws a "class not found" error.
 
-### Permissions
+### Roles
 
-`spatie/laravel-permission` is installed for role/permission handling.
+`users.role` holds one role per account: `user` (customer), `chef` or `superadmin` (`Modules\User\Enums\UserRole`). It is not mass assignable, so set it explicitly. `spatie/laravel-permission` is still installed because an older migration reads its config, but its tables are dropped and nothing uses it.
+
+### Database
+
+- Money is whole sen in `*_sen` columns (RM 12.90 = 1290) and includes SST. Points are whole numbers.
+- `Modules\Menu\Models\Menu` is the `menu_items` table and `Modules\Cart\Models\CartMenu` is `cart_items`. The GraphQL API keeps its older `menu_*` field names, mapped with `@rename` and in `MenuController::columns()`.
+- `cafe_settings` always has exactly one row, created by its migration. Read it with `CafeSetting::current()`.
+- The `2026_12_22` migrations that convert old tables cannot be rolled back. Use `migrate:fresh` to start again.

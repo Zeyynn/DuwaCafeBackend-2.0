@@ -4,7 +4,9 @@ namespace Modules\Menu\Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
+use Modules\Menu\Enums\TemperatureOption;
 use Modules\Menu\Models\Menu;
+use Modules\Menu\Models\MenuCategory;
 use Modules\Menu\Providers\Enums\MenuStatus;
 use Modules\Menu\Providers\Enums\MenuType;
 
@@ -45,31 +47,34 @@ class MenuDatabaseSeeder extends Seeder
                 ['name' => 'Tomato Basil Soup', 'description' => 'Roasted tomato soup finished with fresh basil.', 'price_cents' => 990],
             ],
             MenuType::Espresso->value => [
-                ['name' => 'Espresso', 'description' => 'Double shot of house-blend espresso.', 'price_cents' => 750],
-                ['name' => 'Cappuccino', 'description' => 'Espresso with steamed milk and a thick layer of foam.', 'price_cents' => 990],
-                ['name' => 'Caffe Latte', 'description' => 'Espresso with steamed milk and light foam.', 'price_cents' => 990],
+                ['name' => 'Espresso', 'description' => 'Double shot of house-blend espresso.', 'price_cents' => 750, 'temperature' => TemperatureOption::HotOnly],
+                ['name' => 'Cappuccino', 'description' => 'Espresso with steamed milk and a thick layer of foam.', 'price_cents' => 990, 'temperature' => TemperatureOption::HotOrIced],
+                ['name' => 'Caffe Latte', 'description' => 'Espresso with steamed milk and light foam.', 'price_cents' => 990, 'temperature' => TemperatureOption::HotOrIced],
             ],
             MenuType::Frappe->value => [
-                ['name' => 'Caramel Frappe', 'description' => 'Blended iced coffee with caramel and whipped cream.', 'price_cents' => 1290],
-                ['name' => 'Mocha Frappe', 'description' => 'Blended iced coffee with chocolate and whipped cream.', 'price_cents' => 1290],
+                ['name' => 'Caramel Frappe', 'description' => 'Blended iced coffee with caramel and whipped cream.', 'price_cents' => 1290, 'temperature' => TemperatureOption::IcedOnly],
+                ['name' => 'Mocha Frappe', 'description' => 'Blended iced coffee with chocolate and whipped cream.', 'price_cents' => 1290, 'temperature' => TemperatureOption::IcedOnly],
             ],
             MenuType::NonCoffee->value => [
-                ['name' => 'Iced Milo', 'description' => 'Classic chocolate malt drink, served iced.', 'price_cents' => 790],
-                ['name' => 'Matcha Latte', 'description' => 'Japanese matcha with steamed milk.', 'price_cents' => 1190],
-                ['name' => 'Hot Chocolate', 'description' => 'Rich Belgian chocolate with steamed milk.', 'price_cents' => 990],
+                ['name' => 'Iced Milo', 'description' => 'Classic chocolate malt drink, served iced.', 'price_cents' => 790, 'temperature' => TemperatureOption::IcedOnly],
+                ['name' => 'Matcha Latte', 'description' => 'Japanese matcha with steamed milk.', 'price_cents' => 1190, 'temperature' => TemperatureOption::HotOrIced],
+                ['name' => 'Hot Chocolate', 'description' => 'Rich Belgian chocolate with steamed milk.', 'price_cents' => 990, 'temperature' => TemperatureOption::HotOnly],
             ],
         ];
+
+        $categoryIds = MenuCategory::pluck('id', 'slug');
 
         foreach ($items as $menuType => $menuItems) {
             foreach ($menuItems as $item) {
                 Menu::updateOrCreate(
-                    ['menu_slug' => Str::slug($item['name'])],
+                    ['slug' => Str::slug($item['name'])],
                     [
-                        'menu_name' => $item['name'],
-                        'menu_type' => $menuType,
-                        'menu_description' => $item['description'],
-                        'menu_price_cents' => $item['price_cents'],
-                        'menu_status' => MenuStatus::ACTIVE->value,
+                        'category_id' => $categoryIds[$menuType],
+                        'name' => $item['name'],
+                        'description' => $item['description'],
+                        'temperature_option' => $item['temperature'] ?? TemperatureOption::None,
+                        'price_sen' => $item['price_cents'],
+                        'status' => MenuStatus::ACTIVE,
                     ],
                 );
             }

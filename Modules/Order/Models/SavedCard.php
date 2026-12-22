@@ -12,11 +12,16 @@ class SavedCard extends Model
         'exp_month', 'exp_year', 'holder_name', 'is_default',
     ];
 
-    protected $hidden = ['gateway_token'];
+    protected $hidden = ['gateway_token', 'gateway_token_hash'];
 
     protected function casts(): array
     {
-        return ['is_default' => 'boolean'];
+        return ['gateway_token' => 'encrypted', 'is_default' => 'boolean'];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(fn (SavedCard $card) => $card->gateway_token_hash = hash('sha256', $card->gateway_token));
     }
 
     public function user()

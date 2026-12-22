@@ -5,28 +5,35 @@ namespace Modules\Cart\Models;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Cart\Observers\CartObserver;
+use Modules\Menu\Enums\Temperature;
 use Modules\Menu\Models\Menu;
 
 #[ObservedBy([CartObserver::class])]
 class CartMenu extends Model
 {
-    protected $table = 'cart_menu';
+    protected $table = 'cart_items';
 
     protected $fillable = [
         'cart_id',
-        'menu_id',
+        'menu_item_id',
+        'temperature',
         'quantity',
-        'price_cents',
+        'notes',
     ];
+
+    protected function casts(): array
+    {
+        return ['temperature' => Temperature::class];
+    }
 
     public function menu()
     {
-        return $this->belongsTo(Menu::class, 'menu_id', 'menu_id');
+        return $this->belongsTo(Menu::class, 'menu_item_id');
     }
 
     public function cart()
     {
-        return $this->belongsTo(Cart::class, 'cart_id', 'cart_id');
+        return $this->belongsTo(Cart::class);
     }
 
     public function getUserAttribute()
@@ -36,6 +43,6 @@ class CartMenu extends Model
 
     public function getTotalPriceAttribute(): float
     {
-        return $this->quantity * ($this->price_cents / 100);
+        return $this->quantity * $this->menu->priceSenFor($this->temperature) / 100;
     }
 }
